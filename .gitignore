@@ -12,3 +12,4 @@ backend/.env.*
 !backend/.env.example
 coverage/
 *.log
+backend/.env
