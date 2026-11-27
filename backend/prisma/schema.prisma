@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  RECEPTIONIST
+  RECORDS_OFFICER
+  NURSE
+  DOCTOR
+  MANAGER
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum VisitStatus {
+  REGISTERED
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum QueueStatus {
+  WAITING
+  CALLED
+  SERVING
+  COMPLETED
+  CANCELLED
+}
+
+model Patient {
+  id             String   @id @default(uuid())
+  hospitalNumber String   @unique
+  firstName      String
+  middleName     String?
+  lastName       String
+  dateOfBirth    DateTime?
+  gender         String?
+  phone          String?
+  email          String?
+  address        String?
+  nationalId     String?
+  emergencyName  String?
+  emergencyPhone String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  appointments Appointment[]
+  visits       Visit[]
+
+  @@index([firstName, lastName])
+  @@index([phone])
+  @@index([nationalId])
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  auditLogs AuditLog[]
+}
+
+model Appointment {
+  id          String            @id @default(uuid())
+  patientId   String
+  department  String
+  appointmentDate DateTime
+  notes       String?
+  status      AppointmentStatus @default(REQUESTED)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  visits  Visit[]
+
+  @@index([appointmentDate, status])
+  @@index([patientId])
+}
+
+model Visit {
+  id             String     @id @default(uuid())
+  visitNumber    String     @unique
+  patientId      String
+  appointmentId  String?
+  department     String
+  status         VisitStatus @default(REGISTERED)
+  registeredAt   DateTime   @default(now())
+  completedAt    DateTime?
+
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  queueEntries QueueEntry[]
+
+  @@index([patientId, registeredAt])
+  @@index([department, status])
+}
+
+model QueueEntry {
+  id           String      @id @default(uuid())
+  visitId      String
+  department   String
+  ticketNumber String
+  status       QueueStatus @default(WAITING)
+  priority     Int         @default(0)
+  createdAt    DateTime    @default(now())
+  calledAt     DateTime?
+  completedAt  DateTime?
+
+  visit Visit @relation(fields: [visitId], references: [id])
+
+  @@index([department, status, createdAt])
+  @@unique([department, ticketNumber])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  actorId     String?
+  action      String
+  entity      String
+  entityId    String?
+  createdAt   DateTime @default(now())
+  metadata    Json?
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}

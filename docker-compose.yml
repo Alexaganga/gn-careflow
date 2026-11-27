@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gn-careflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: careflow
+      POSTGRES_PASSWORD: change-this-password
+      POSTGRES_DB: careflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - careflow_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careflow -d careflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: gn-careflow-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: gn-careflow-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: gn-careflow-grafana
+    ports:
+      - "3001:3000"
+    volumes:
+      - careflow_grafana:/var/lib/grafana
+
+volumes:
+  careflow_postgres:
+  careflow_grafana:
