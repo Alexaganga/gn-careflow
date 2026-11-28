@@ -13,3 +13,4 @@ backend/.env.*
 coverage/
 *.log
 backend/.env
+.vercel

@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -68,27 +69,29 @@ model Patient {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         UserRole
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String   @id @default(uuid())
+  supabaseUserId String?  @unique
+  name           String
+  email          String   @unique
+  role           UserRole
+  active         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   auditLogs AuditLog[]
+
+  @@index([role, active])
 }
 
 model Appointment {
-  id          String            @id @default(uuid())
-  patientId   String
-  department  String
+  id              String            @id @default(uuid())
+  patientId       String
+  department      String
   appointmentDate DateTime
-  notes       String?
-  status      AppointmentStatus @default(REQUESTED)
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  notes           String?
+  status          AppointmentStatus @default(REQUESTED)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   patient Patient @relation(fields: [patientId], references: [id])
   visits  Visit[]
@@ -98,17 +101,17 @@ model Appointment {
 }
 
 model Visit {
-  id             String     @id @default(uuid())
-  visitNumber    String     @unique
-  patientId      String
-  appointmentId  String?
-  department     String
-  status         VisitStatus @default(REGISTERED)
-  registeredAt   DateTime   @default(now())
-  completedAt    DateTime?
+  id            String      @id @default(uuid())
+  visitNumber   String      @unique
+  patientId     String
+  appointmentId String?
+  department    String
+  status        VisitStatus @default(REGISTERED)
+  registeredAt  DateTime    @default(now())
+  completedAt   DateTime?
 
-  patient     Patient      @relation(fields: [patientId], references: [id])
-  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  appointment  Appointment?  @relation(fields: [appointmentId], references: [id])
   queueEntries QueueEntry[]
 
   @@index([patientId, registeredAt])
@@ -133,13 +136,13 @@ model QueueEntry {
 }
 
 model AuditLog {
-  id          String   @id @default(uuid())
-  actorId     String?
-  action      String
-  entity      String
-  entityId    String?
-  createdAt   DateTime @default(now())
-  metadata    Json?
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  createdAt DateTime @default(now())
+  metadata  Json?
 
   actor User? @relation(fields: [actorId], references: [id])
 
